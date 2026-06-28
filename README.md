@@ -1,141 +1,57 @@
 # Part 3 – Regression Insights: Retail Chain Sales Analysis
 
-## Business Context
+## Project Title & Context
+**Retail Chain Sales Analysis: Identifying Drivers of Monthly Store Performance**
 
-You are working as a business analyst for a retail chain. The leadership team wants to understand what factors are driving monthly sales performance across stores. They are considering business actions such as:
+The leadership team of our retail chain is seeking to understand the underlying factors driving monthly sales performance across our 80 store locations. They are evaluating several strategic business actions, including adjusting marketing spend, improving inventory supply chains, altering the discounting strategy, and prioritizing specific regions and store formats for future expansion. 
 
-- Increasing marketing spend
-- Improving inventory availability
-- Changing discounting strategy
-- Reallocating staff
-- Prioritising certain store types or regions
-
-This analysis uses regression modelling to identify which factors are most strongly associated with monthly sales, and to deliver a data-driven business recommendation.
+This project utilizes regression modeling on store performance data (January–April 2025) to identify which operational and structural levers are most strongly associated with monthly sales. The ultimate goal is to provide a data-driven, actionable recommendation for leadership to optimize revenue.
 
 ---
 
-## Dataset Overview
+## Key Files
+This repository contains the data, workbooks, and analytical summaries produced during the project. 
 
-**File:** `data/business_regression_data.xlsx`  
-**Sheet:** `store_performance`  
-**Rows:** 320 observations  
-**Columns:** 14 variables  
-**Coverage:** 80 stores × 4 months (January 2025 – April 2025)
+### Data & Workbooks
+* **`data/business_regression_data.xlsx`**: The source file containing the original `store_performance` dataset (320 observations, 14 variables) and the data dictionary.
+* **`regression_workbook.xlsx`**: The primary analytical workbook detailing the end-to-end data preparation (imputation, unit conversion) and the calculations for Dummy Variables, Simple Regression, Multiple Regression, and Predictions/Residuals.
+* **`regression_summary.xlsx`**: A clean, consolidated export of the regression metrics, detailing the coefficients, p-values, and statistical significance across all tested models.
+
+### Documentation & Reports
+* **`model_equations.md`**: Explains the mathematical formulations for the regression models and details the logic behind the dummy variable encoding (e.g., using 'East' and 'Residential' as reference categories).
+* **`model_comparison.md`**: Contrasts the predictive power of the simple baseline models against the comprehensive multiple regression model, proving the superiority of the 15-predictor approach.
+* **`residual_analysis.md`**: A diagnostic deep-dive into the model's errors (residuals), identifying specific outlier stores that consistently over- or under-perform against expectations.
+* **`final_recommendation.md`**: The definitive strategic document answering the leadership team's core business questions, supported by statistical evidence.
+
+### Screenshots
+* ![Main Dashboard](screenshots/simple_regression_output.png)
+* ![Main Dashboard](screenshots/multiple_regression_output.png)
+* ![Main Dashboard](screenshots/residuals_preview.png)
+* ![Main Dashboard](screenshots/model_comparison_preview.png)
+---
+
+## Methodology
+To ensure robust, reliable insights, the analysis followed a structured modeling pipeline:
+
+1.  **Data Preparation:** Handled minor missing data (<3%) in `competitor_distance_km` and `customer_rating` via median imputation. Converted raw decimal discounts into standard percentage formats for readability.
+2.  **Dummy Variables (One-Hot Encoding):** Transformed categorical variables (`region` and `store_type`) into binary 0/1 columns. 'East' and 'Residential' were excluded to serve as the statistical baseline/reference groups, avoiding the dummy variable trap.
+3.  **Baseline Modeling (Simple Regression):** Developed single-predictor models (using Footfall and Marketing Spend independently) to establish a baseline. While Footfall alone explained 73.6% of sales variance, these models failed to capture the complexity of operations.
+4.  **Advanced Modeling (Multiple Linear Regression):** Built a comprehensive model using all 15 predictors (continuous and dummy variables). This model successfully controls for overlapping effects, isolates the true impact of individual variables, and explains 85.8% of the total variance in monthly sales.
 
 ---
 
-## Task 1: Dataset Understanding
+## Top 3 Business Insights
+Derived from the Multiple Linear Regression model (Model 3), the three most crucial findings for the leadership team are:
 
-### 1. Dependent Variable
-
-| Variable | Description |
-|---|---|
-| `monthly_sales` | Total monthly sales revenue per store (in currency units). This is the outcome we are trying to explain and predict. |
-
----
-
-### 2. Potential Independent Variables
-
-These are the variables we will evaluate as predictors of `monthly_sales`:
-
-| Variable | Type | Description |
-|---|---|---|
-| `marketing_spend` | Numerical (continuous) | Monthly marketing expenditure per store |
-| `footfall` | Numerical (discrete) | Number of customer visits per month |
-| `avg_discount_pct` | Numerical (continuous) | Average discount percentage applied on sales |
-| `staff_count` | Numerical (discrete) | Number of staff employed in the store that month |
-| `inventory_availability_pct` | Numerical (continuous) | Percentage of inventory that was available / in-stock |
-| `competitor_distance_km` | Numerical (continuous) | Distance to the nearest competitor store (km) |
-| `holiday_flag` | Binary (0/1) | Whether the month included a public holiday (1 = Yes, 0 = No) |
-| `customer_rating` | Numerical (continuous) | Average customer satisfaction rating (scale: 1–5) |
-| `region` | Categorical | Geographic region of the store (East, West, North, South) |
-| `store_type` | Categorical | Type of store location (High Street, Residential, Mall, Airport) |
+1.  **Format and Geography are the Largest Structural Drivers:** Store location strategy is paramount. Airport (+£44,580) and Mall (+£32,791) store formats drastically outperform standard Residential setups. Geographically, the West (+£25,582) and South (+£21,162) regions are the most lucrative markets.
+2.  **Inventory Availability and Service Quality Directly Convert to Revenue:** The supply chain is a massive operational lever. Every 1% improvement in inventory availability yields a £3,005 sales uplift. Similarly, a 1-point increase in average customer rating is linked to a £12,326 sales increase, proving that service quality and stock resilience capture existing demand effectively.
+3.  **Blanket Discounting Strategies are Ineffective:** The average discount percentage demonstrated no statistically significant relationship (p = 0.219) with overall monthly revenue. The current broad-stroke discounting strategy is likely suppressing per-unit margins without driving enough compensatory volume.
 
 ---
 
-### 3. Numerical Variables
+## How to Use
+To navigate this repository effectively, stakeholders should follow this reading path:
 
-| Variable | Min | Max | Mean | Notes |
-|---|---|---|---|---|
-| `marketing_spend` | 9,534.65 | 172,415.52 | 56,279.47 | Wide range; possible outliers at high end |
-| `footfall` | 971 | 12,775 | — | Strong driver of sales |
-| `avg_discount_pct` | 0.000 | 0.292 | — | Expressed as decimal (e.g. 0.042 = 4.2%) |
-| `staff_count` | 5 | 30 | — | Integer count |
-| `inventory_availability_pct` | 71.0% | 99.0% | — | Percentage in-stock |
-| `competitor_distance_km` | 0.2 | 22.02 | — | 6 missing values |
-| `customer_rating` | 2.8 | 5.0 | — | 8 missing values |
-| `monthly_sales` | 400,831.65 | 946,833.54 | 680,628.72 | **Target variable** |
-| `monthly_profit` | 53,544.36 | 200,575.34 | 111,568.20 | NOT a predictor — see section 6 |
-
----
-
-### 4. Categorical Variables
-
-| Variable | Values | Count per Category |
-|---|---|---|
-| `region` | East, West, North, South | East: 104, West: 92, North: 64, South: 60 |
-| `store_type` | High Street, Residential, Mall, Airport | High Street: 116, Residential: 100, Mall: 76, Airport: 28 |
-| `holiday_flag` | 0 (No holiday), 1 (Holiday month) | No: 265, Yes: 55 |
-
-> **Note:** `region` and `store_type` must be **one-hot encoded** (dummy variables) before use in regression models. `holiday_flag` is already binary (0/1) and does not require encoding.
-
----
-
-### 5. Variables That May Need Cleaning or Transformation
-
-| Variable | Issue | Recommended Action |
-|---|---|---|
-| `competitor_distance_km` | **6 missing values** | Impute with the column median (preferred over mean given potential skew) |
-| `customer_rating` | **8 missing values** | Impute with the column median |
-| `avg_discount_pct` | Stored as decimal (0.042 = 4.2%) | Convert to percentage (multiply by 100) for readability; or standardise for regression |
-| `region` | Text categorical | Apply one-hot encoding; drop one category to avoid multicollinearity (dummy variable trap) |
-| `store_type` | Text categorical | Apply one-hot encoding; drop one category as reference |
-| `month` | Raw datetime (e.g. 2025-01-01) | Convert to month number (1–4) or create month dummy variables to capture seasonality |
-| `marketing_spend` | Possible high-end outlier (max = 172,415 vs mean = 56,279) | Check with boxplot; consider log transformation if distribution is right-skewed |
-
----
-
-### 6. Variables That Are NOT Useful for Regression
-
-| Variable | Reason |
-|---|---|
-| `store_id` | Unique alphanumeric identifier (e.g. STR-1001). Carries no predictive signal — should be excluded from all models. |
-| `monthly_profit` | This is a **downstream financial outcome** derived from sales. Including it as a predictor would cause **data leakage** — the model would be predicting sales using information that is only known after the sale occurs. It must be excluded from regression inputs. |
-| `month` (raw datetime) | As a raw date field it has no linear numerical meaning. It should either be extracted as a month integer for trend analysis or converted to dummy variables for seasonality — it should NOT be used in its raw datetime form. |
-
----
-
-## Repository Structure
-
-```
-part3_regression_insights/
-├── data/
-│   └── business_regression_data.xlsx       # Source dataset (320 rows × 14 columns)
-├── analysis/
-│   ├── regression_workbook.xlsx            # Excel regression models (Tasks 2–4)
-│   ├── model_comparison.md                 # Comparison of simple vs multiple regression
-│   └── residual_analysis.md                # Residual diagnostics and model validity checks
-├── outputs/
-│   ├── regression_summary.xlsx             # Summary statistics and model outputs
-│   ├── final_recommendation.md             # Business recommendation based on findings
-│   └── model_equations.md                  # Regression equations for each model
-├── screenshots/
-│   ├── simple_regression_output.png        # Screenshot of simple regression in Excel
-│   ├── multiple_regression_output.png      # Screenshot of multiple regression in Excel
-│   ├── residuals_preview.png               # Screenshot of residual plots
-│   └── model_comparison_preview.png        # Screenshot of model comparison table
-└── README.md                               # This file — dataset overview and Task 1
-```
-
----
-
-## Key Observations
-
-- **Footfall** and **staff count** are expected to be strongly correlated with monthly sales, as they directly reflect store activity and capacity.
-- **Marketing spend** shows high variability and may have a positive but non-linear relationship with sales.
-- **Store type** and **region** are likely important structural factors — Airport stores appear to generate higher sales on average.
-- **Discount percentage** may have a complex effect: while it can drive footfall, excessive discounting could suppress revenue per unit.
-- **Inventory availability** is expected to positively impact sales — out-of-stock situations reduce conversion.
-- **Customer rating** captures satisfaction quality and may act as a lagged influence on repeat footfall.
-- Missing data in `competitor_distance_km` (6 values) and `customer_rating` (8 values) is minor (< 3%) and will be handled via median imputation.
-
+1.  **Executive Stakeholders & Leadership:** Start directly with **`final_recommendation.md`**. This document provides straightforward answers, actionable steps, and highlights risks and limitations.
+2.  **Strategy & Analytics Managers:** Read **`model_comparison.md`** and **`residual_analysis.md`** to understand *why* the multiple regression model was selected and to review the list of outlier stores that require operational investigation.
+3.  **Data Analysts & Scientists:** Review **`model_equations.md`** for the technical methodology, and explore **`regression_workbook.xlsx`** and **`regression_summary.xlsx`** to audit the raw mathematical outputs, coefficients, and dataset transformations.
